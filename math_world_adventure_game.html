@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MathWorld Adventure</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Fredoka+One&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --sky: #4fc3f7;
+    --ocean: #0288d1;
+    --land: #66bb6a;
+    --sand: #ffcc02;
+    --coral: #ff7043;
+    --purple: #ab47bc;
+    --white: #fff;
+    --dark: #1a237e;
+    --card: rgba(255,255,255,0.95);
+    --shadow: 0 8px 32px rgba(0,0,0,0.18);
+    --radius: 20px;
+    --gold: #ffd600;
+    --green: #43a047;
+    --red: #e53935;
+  }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: linear-gradient(135deg, #0288d1 0%, #4fc3f7 40%, #81c784 100%);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .screen { display: none; min-height: 100vh; padding: 16px; flex-direction: column; align-items: center; justify-content: flex-start; }
+  .screen.active { display: flex; }
+
+  /* ---- WELCOME SCREEN ---- */
+  #screen-welcome {
+    background: linear-gradient(160deg, #1565c0 0%, #0288d1 40%, #26c6da 80%, #66bb6a 100%);
+    justify-content: center;
+    text-align: center;
+  }
+  .game-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2.4rem, 8vw, 4.5rem);
+    color: #fff;
+    text-shadow: 0 4px 0 #0d47a1, 0 6px 20px rgba(0,0,0,0.4);
+    line-height: 1.1;
+    margin-bottom: 8px;
+  }
+  .game-subtitle {
+    font-size: clamp(1rem, 3vw, 1.3rem);
+    color: #e1f5fe;
+    margin-bottom: 32px;
+    font-weight: 600;
+  }
+  .clouds { position: relative; width: 100%; max-width: 500px; height: 80px; margin-bottom: 20px; }
+  .cloud {
+    position: absolute;
+    background: rgba(255,255,255,0.9);
+    border-radius: 50px;
+    animation: float 4s ease-in-out infinite;
+  }
+  .cloud::before, .cloud::after {
+    content: '';
+    position: absolute;
+    background: rgba(255,255,255,0.9);
+    border-radius: 50%;
+  }
+  .c1 { width: 90px; height: 30px; top: 10px; left: 10%; animation-delay: 0s; }
+  .c1::before { width: 40px; height: 40px; top: -20px; left: 15px; }
+  .c1::after { width: 30px; height: 30px; top: -12px; left: 40px; }
+  .c2 { width: 70px; height: 25px; top: 30px; left: 50%; animation-delay: 1.5s; }
+  .c2::before { width: 30px; height: 30px; top: -15px; left: 10px; }
+  .c2::after { width: 25px; height: 25px; top: -10px; left: 30px; }
+  .c3 { width: 80px; height: 28px; top: 5px; right: 5%; animation-delay: 3s; }
+  .c3::before { width: 35px; height: 35px; top: -18px; left: 12px; }
+  .c3::after { width: 28px; height: 28px; top: -12px; left: 36px; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+
+  .btn-start {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.4rem;
+    background: var(--gold);
+    color: #1a237e;
+    border: none;
+    border-radius: 50px;
+    padding: 16px 48px;
+    cursor: pointer;
+    box-shadow: 0 6px 0 #e65100, 0 8px 20px rgba(0,0,0,0.3);
+    transition: all 0.15s;
+    margin-top: 24px;
+  }
+  .btn-start:active { transform: translateY(3px); box-shadow: 0 3px 0 #e65100; }
+
+  /* ---- AVATAR SELECTION ---- */
+  #screen-avatar {
+    background: linear-gradient(160deg, #1565c0 0%, #4fc3f7 60%, #e8f5e9 100%);
+  }
+  .screen-title {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.5rem, 5vw, 2.2rem);
+    color: #fff;
+    text-shadow: 0 3px 10px rgba(0,0,0,0.3);
+    margin: 20px 0 8px;
+  }
+  .screen-sub { color: #e1f5fe; font-size: 1rem; margin-bottom: 24px; font-weight: 600; }
+  .avatar-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    width: 100%;
+    max-width: 480px;
+    margin-bottom: 24px;
+  }
+  .avatar-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px 8px 12px;
+    text-align: center;
+    cursor: pointer;
+    border: 4px solid transparent;
+    transition: all 0.2s;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  .avatar-card:hover { transform: scale(1.05); box-shadow: var(--shadow); }
+  .avatar-card.selected { border-color: var(--gold); background: #fff9c4; transform: scale(1.08); }
+  .avatar-emoji { font-size: 2.8rem; display: block; margin-bottom: 6px; }
+  .avatar-name { font-size: 0.85rem; font-weight: 700; color: var(--dark); }
+
+  .difficulty-section { width: 100%; max-width: 480px; margin-bottom: 20px; }
+  .diff-label { color: #fff; font-size: 1rem; font-weight: 700; margin-bottom: 10px; text-align: center; }
+  .diff-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .diff-btn {
+    padding: 10px 6px;
+    border-radius: 14px;
+    border: 3px solid transparent;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .diff-easy { background: #c8e6c9; color: #1b5e20; }
+  .diff-medium { background: #fff9c4; color: #f57f17; }
+  .diff-hard { background: #ffcdd2; color: #b71c1c; }
+  .diff-btn.selected { border-color: #1a237e; transform: scale(1.06); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+  .diff-stars { font-size: 0.75rem; }
+
+  /* ---- MATH SCREEN ---- */
+  #screen-math {
+    background: linear-gradient(135deg, #e3f2fd 0%, #f3e5f5 100%);
+    padding: 12px 16px;
+  }
+  .math-header {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    background: var(--card);
+    border-radius: 16px;
+    padding: 10px 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  .player-info { display: flex; align-items: center; gap: 8px; }
+  .player-avatar-sm { font-size: 1.8rem; }
+  .player-name-sm { font-weight: 800; font-size: 0.85rem; color: var(--dark); }
+  .money-display {
+    display: flex; align-items: center; gap: 6px;
+    background: #fff8e1; border-radius: 12px; padding: 6px 14px;
+    font-weight: 800; font-size: 1rem; color: #e65100;
+    border: 2px solid var(--gold);
+  }
+  .coin-icon { font-size: 1.1rem; }
+
+  .question-card {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 24px 20px;
+    width: 100%;
+    max-width: 520px;
+    box-shadow: var(--shadow);
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .question-type {
+    display: inline-block;
+    background: #e3f2fd;
+    color: #0d47a1;
+    font-size: 0.8rem;
+    font-weight: 700;
+    border-radius: 20px;
+    padding: 4px 14px;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .question-text {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2rem, 8vw, 3rem);
+    color: var(--dark);
+    margin-bottom: 8px;
+  }
+  .timer-bar-wrap { background: #e0e0e0; border-radius: 10px; height: 10px; margin: 12px 0 4px; overflow: hidden; }
+  .timer-bar { height: 100%; border-radius: 10px; background: linear-gradient(90deg, #43a047, #ffb300); transition: width 0.1s linear; }
+  .timer-text { font-size: 0.8rem; color: #757575; font-weight: 600; text-align: right; }
+
+  .answer-input-wrap { display: flex; gap: 10px; margin-top: 16px; justify-content: center; }
+  .answer-input {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.8rem;
+    width: 160px;
+    padding: 12px 16px;
+    border: 3px solid #90caf9;
+    border-radius: 16px;
+    text-align: center;
+    outline: none;
+    color: var(--dark);
+    background: #f8f9fa;
+    transition: border-color 0.2s;
+  }
+  .answer-input:focus { border-color: var(--ocean); background: #fff; }
+  .btn-answer {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.2rem;
+    background: var(--ocean);
+    color: #fff;
+    border: none;
+    border-radius: 16px;
+    padding: 12px 24px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #01579b;
+    transition: all 0.15s;
+  }
+  .btn-answer:active { transform: translateY(2px); box-shadow: 0 2px 0 #01579b; }
+
+  .numpad {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    width: 100%;
+    max-width: 320px;
+    margin-top: 12px;
+  }
+  .numpad-btn {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.3rem;
+    padding: 14px 8px;
+    border: none;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    font-weight: 700;
+  }
+  .numpad-btn:active { transform: scale(0.94); }
+  .nbtn-num { background: #e3f2fd; color: var(--dark); box-shadow: 0 3px 0 #b0bec5; }
+  .nbtn-dot { background: #e8f5e9; color: #1b5e20; box-shadow: 0 3px 0 #a5d6a7; }
+  .nbtn-del { background: #ffebee; color: #c62828; box-shadow: 0 3px 0 #ef9a9a; font-size: 1rem; }
+  .nbtn-ok { background: var(--ocean); color: #fff; box-shadow: 0 3px 0 #01579b; grid-column: span 2; }
+
+  .feedback-overlay {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    z-index: 100; pointer-events: none;
+    font-family: 'Fredoka One', cursive;
+    font-size: 3rem;
+    animation: feedbackAnim 0.8s ease forwards;
+  }
+  @keyframes feedbackAnim { 0%{opacity:1;transform:scale(0.5)} 60%{opacity:1;transform:scale(1.2)} 100%{opacity:0;transform:scale(1.5)} }
+  .feedback-correct { color: #43a047; text-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+  .feedback-wrong { color: #e53935; text-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+
+  .progress-section { width: 100%; max-width: 520px; }
+  .progress-label { font-size: 0.85rem; color: #546e7a; font-weight: 700; margin-bottom: 4px; }
+  .progress-bar-wrap { background: #e0e0e0; border-radius: 10px; height: 14px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 10px; background: linear-gradient(90deg, var(--gold), var(--coral)); transition: width 0.4s; }
+
+  /* ---- MAP SCREEN ---- */
+  #screen-map { background: linear-gradient(160deg, #0288d1 0%, #26c6da 40%, #66bb6a 100%); }
+  .map-container {
+    width: 100%;
+    max-width: 600px;
+    background: var(--card);
+    border-radius: 24px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+    margin-top: 12px;
+  }
+  .destination-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+  .dest-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 12px 10px;
+    cursor: pointer;
+    border: 3px solid #e3f2fd;
+    transition: all 0.2s;
+    text-align: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .dest-card:hover { border-color: var(--ocean); transform: scale(1.03); }
+  .dest-card.visited { border-color: #a5d6a7; background: #f1f8e9; }
+  .dest-card.locked { opacity: 0.5; cursor: not-allowed; filter: grayscale(0.7); }
+  .dest-flag { font-size: 2rem; display: block; margin-bottom: 4px; }
+  .dest-city { font-size: 0.85rem; font-weight: 800; color: var(--dark); }
+  .dest-country { font-size: 0.75rem; color: #546e7a; }
+  .dest-cost { font-size: 0.8rem; color: #e65100; font-weight: 700; margin-top: 4px; }
+  .visited-badge { font-size: 0.65rem; background: #c8e6c9; color: #2e7d32; border-radius: 8px; padding: 2px 6px; display: inline-block; margin-top: 2px; }
+
+  .money-banner {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    background: #fff8e1; border-radius: 16px; padding: 10px 20px;
+    font-weight: 800; font-size: 1.1rem; color: #e65100;
+    border: 2px solid var(--gold); margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+  }
+
+  /* ---- FUNFACT SCREEN ---- */
+  #screen-funfact { background: linear-gradient(135deg, #1a237e 0%, #0288d1 60%, #26c6da 100%); }
+  .funfact-card {
+    background: var(--card);
+    border-radius: 28px;
+    padding: 28px 20px;
+    max-width: 500px;
+    width: 100%;
+    box-shadow: var(--shadow);
+    text-align: center;
+    margin-top: 12px;
+  }
+  .big-flag { font-size: 5rem; display: block; margin-bottom: 8px; animation: popIn 0.5s ease; }
+  @keyframes popIn { 0%{transform:scale(0)} 70%{transform:scale(1.2)} 100%{transform:scale(1)} }
+  .country-name { font-family: 'Fredoka One', cursive; font-size: 2rem; color: var(--dark); margin-bottom: 4px; }
+  .capital-name { font-size: 1.1rem; color: #546e7a; font-weight: 700; margin-bottom: 20px; }
+  .facts-list { list-style: none; text-align: left; margin-bottom: 24px; }
+  .fact-item {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 10px 12px; border-radius: 12px; margin-bottom: 8px;
+    background: #f5f5f5;
+  }
+  .fact-icon { font-size: 1.3rem; flex-shrink: 0; }
+  .fact-text { font-size: 0.9rem; color: #37474f; font-weight: 600; line-height: 1.4; }
+  .btn-continue {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.2rem;
+    background: var(--gold);
+    color: #1a237e;
+    border: none;
+    border-radius: 50px;
+    padding: 14px 40px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #e65100;
+    transition: all 0.15s;
+    width: 100%;
+    max-width: 280px;
+  }
+  .btn-continue:active { transform: translateY(2px); box-shadow: 0 3px 0 #e65100; }
+
+  .stars-rain { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 50; }
+  .star-p { position: absolute; font-size: 1.5rem; animation: fallStar 1.5s ease-in forwards; }
+  @keyframes fallStar { 0%{opacity:1;transform:translateY(-20px) rotate(0)} 100%{opacity:0;transform:translateY(100vh) rotate(360deg)} }
+
+  /* RESPONSIVE */
+  @media (max-width: 400px) {
+    .avatar-emoji { font-size: 2.2rem; }
+    .question-text { font-size: 1.8rem; }
+    .destination-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- WELCOME -->
+<div id="screen-welcome" class="screen active">
+  <div class="clouds">
+    <div class="cloud c1"></div>
+    <div class="cloud c2"></div>
+    <div class="cloud c3"></div>
+  </div>
+  <div class="game-title">🌍 MathWorld<br>Adventure</div>
+  <div class="game-subtitle">Aprende matemática e viaja pelo mundo!</div>
+  <div style="font-size:3.5rem;margin:12px 0;">✈️</div>
+  <p style="color:#b3e5fc;font-size:0.95rem;max-width:320px;text-align:center;font-weight:600;line-height:1.5;margin-bottom:8px;">
+    Resolve operações matemáticas para ganhar moedas e viajar para capitais do mundo!
+  </p>
+  <button class="btn-start" onclick="showScreen('avatar')">Começar a Aventura! 🚀</button>
+</div>
+
+<!-- AVATAR SELECTION -->
+<div id="screen-avatar" class="screen">
+  <div class="screen-title">Escolhe o teu Aventureiro!</div>
+  <div class="screen-sub">Quem vai viajar pelo mundo?</div>
+  <div class="avatar-grid" id="avatar-grid"></div>
+  <div class="difficulty-section">
+    <div class="diff-label">⚡ Escolhe a Dificuldade</div>
+    <div class="diff-grid" id="diff-grid"></div>
+  </div>
+  <button class="btn-start" onclick="startGame()" id="btn-go" style="opacity:0.5;pointer-events:none;">Vamos lá! ✈️</button>
+</div>
+
+<!-- MATH CHALLENGE -->
+<div id="screen-math" class="screen">
+  <div class="math-header">
+    <div class="player-info">
+      <span class="player-avatar-sm" id="hdr-avatar"></span>
+      <div>
+        <div class="player-name-sm" id="hdr-name"></div>
+        <div style="font-size:0.7rem;color:#546e7a;font-weight:600;" id="hdr-diff"></div>
+      </div>
+    </div>
+    <div class="money-display">
+      <span class="coin-icon">🪙</span>
+      <span id="hdr-money">0</span>
+    </div>
+  </div>
+
+  <div class="question-card">
+    <div class="question-type" id="q-type">Adição</div>
+    <div class="question-text" id="q-text">? + ? = ?</div>
+    <div class="timer-bar-wrap"><div class="timer-bar" id="timer-bar" style="width:100%"></div></div>
+    <div class="timer-text"><span id="timer-val">15</span>s ⏱️</div>
+    <div class="answer-input-wrap">
+      <input class="answer-input" id="answer-input" type="number" inputmode="decimal" placeholder="?" autocomplete="off">
+      <button class="btn-answer" onclick="submitAnswer()">✓</button>
+    </div>
+  </div>
+
+  <div class="numpad" id="numpad"></div>
+
+  <div class="progress-section" style="margin-top:16px;">
+    <div class="progress-label">Progresso para próxima viagem: <span id="prog-label">0 / 10</span></div>
+    <div class="progress-bar-wrap"><div class="progress-bar" id="prog-bar" style="width:0%"></div></div>
+  </div>
+
+  <button onclick="showScreen('map')" style="margin-top:14px;background:rgba(255,255,255,0.85);border:2px solid #90caf9;border-radius:14px;padding:8px 20px;font-family:'Nunito',sans-serif;font-weight:700;color:#0d47a1;cursor:pointer;font-size:0.9rem;">
+    🗺️ Ver Mapa
+  </button>
+</div>
+
+<!-- MAP -->
+<div id="screen-map" class="screen">
+  <div class="screen-title">🗺️ Mapa das Aventuras</div>
+  <div class="screen-sub">Para onde queres viajar?</div>
+  <div class="map-container">
+    <div class="money-banner">
+      <span>🪙</span>
+      <span>As tuas moedas: <span id="map-money">0</span></span>
+    </div>
+    <div class="destination-grid" id="destination-grid"></div>
+  </div>
+  <button onclick="showScreen('math')" style="margin-top:16px;background:rgba(255,255,255,0.85);border:2px solid #90caf9;border-radius:14px;padding:10px 24px;font-family:'Nunito',sans-serif;font-weight:700;color:#0d47a1;cursor:pointer;font-size:0.95rem;">
+    ➕ Continuar a fazer contas
+  </button>
+</div>
+
+<!-- FUN FACT -->
+<div id="screen-funfact" class="screen">
+  <div class="screen-title">✈️ Chegaste a...</div>
+  <div class="funfact-card" id="funfact-card"></div>
+  <div class="stars-rain" id="stars-rain"></div>
+</div>
+
+<script>
+const AVATARS = [
+  {id:'a1',emoji:'👧',name:'Sofia',gender:'f'},
+  {id:'a2',emoji:'👩‍🦱',name:'Beatriz',gender:'f'},
+  {id:'a3',emoji:'🧝‍♀️',name:'Luna',gender:'f'},
+  {id:'a4',emoji:'👦',name:'Tomás',gender:'m'},
+  {id:'a5',emoji:'🧒',name:'Miguel',gender:'m'},
+  {id:'a6',emoji:'🧙‍♂️',name:'Leo',gender:'m'},
+];
+
+const DIFFICULTIES = [
+  {id:'easy',label:'Fácil',stars:'⭐',desc:'1 algarismo',cls:'diff-easy',
+   ops:['+','-'],maxNum:9,decimals:false,timeLimit:20},
+  {id:'medium',label:'Médio',stars:'⭐⭐',desc:'2 algarismos',cls:'diff-medium',
+   ops:['+','-','×','÷'],maxNum:99,decimals:false,timeLimit:25},
+  {id:'hard',label:'Difícil',stars:'⭐⭐⭐',desc:'Decimais',cls:'diff-hard',
+   ops:['+','-','×','÷'],maxNum:99,decimals:true,timeLimit:30},
+];
+
+const DESTINATIONS = [
+  {id:'pt',flag:'🇵🇹',capital:'Lisboa',country:'Portugal',cost:5,continent:'Europa',
+   facts:['Portugal tem mais de 850 anos! É um dos países mais antigos da Europa.','O pastel de nata foi inventado por monges portugueses em Lisboa.','Portugal explorou o mundo e descobriu novos continentes no século XV.']},
+  {id:'fr',flag:'🇫🇷',capital:'Paris',country:'França',cost:10,continent:'Europa',
+   facts:['A Torre Eiffel foi construída em 1889 e tem 330 metros de altura!','Paris é chamada "Cidade Luz" porque foi uma das primeiras com iluminação pública.','A França produz mais de 1.200 tipos diferentes de queijo.']},
+  {id:'br',flag:'🇧🇷',capital:'Brasília',country:'Brasil',cost:15,continent:'América do Sul',
+   facts:['O Brasil é o maior país da América do Sul e tem a maior floresta tropical do mundo.','Brasília foi construída do zero em apenas 3 anos e inaugurada em 1960.','O Rio Amazonas tem mais água do que qualquer outro rio no planeta.']},
+  {id:'jp',flag:'🇯🇵',capital:'Tóquio',country:'Japão',cost:20,continent:'Ásia',
+   facts:['O Japão tem mais de 6.800 ilhas! A maior chama-se Honshu.','Tóquio é a cidade mais populosa do mundo, com mais de 14 milhões de habitantes.','O Monte Fuji é um vulcão que não entra em erupção desde 1707.']},
+  {id:'eg',flag:'🇪🇬',capital:'Cairo',country:'Egito',cost:18,continent:'África',
+   facts:['As pirâmides do Egito têm mais de 4.500 anos e foram construídas pelos faraós.','O Rio Nilo é o mais longo do mundo com mais de 6.650 km.','Os egípcios antigos inventaram o papel, a escrita e o calendário de 365 dias.']},
+  {id:'au',flag:'🇦🇺',capital:'Camberra',country:'Austrália',cost:22,continent:'Oceânia',
+   facts:['A Austrália tem animais únicos como o canguru, o coala e o ornitorrinco.','Camberra foi escolhida como capital para não gerar conflito entre Sydney e Melbourne.','A Grande Barreira de Coral é a maior estrutura viva do planeta, com 2.300 km.']},
+  {id:'us',flag:'🇺🇸',capital:'Washington D.C.',country:'EUA',cost:18,continent:'América do Norte',
+   facts:['Os Estados Unidos têm 50 estados e foi o primeiro país a chegar à Lua em 1969!','O Grand Canyon tem 446 km de comprimento e chegou a ser coberto pelo oceano.','A Estátua da Liberdade foi um presente da França e mede 93 metros de altura.']},
+  {id:'cn',flag:'🇨🇳',capital:'Pequim',country:'China',cost:20,continent:'Ásia',
+   facts:['A Grande Muralha da China tem mais de 21.000 km — podias dar a volta à Terra!','A China tem a maior população do mundo com mais de 1.4 mil milhões de pessoas.','O panda gigante só existe na China e come bambú durante 16 horas por dia.']},
+  {id:'in',flag:'🇮🇳',capital:'Nova Deli',country:'Índia',cost:17,continent:'Ásia',
+   facts:['A Índia tem mais de 1.600 idiomas e dialetos falados pelos seus habitantes.','O Taj Mahal foi construído por um imperador para homenagear a sua esposa amada.','O yoga foi inventado na Índia há mais de 5.000 anos!']},
+  {id:'mx',flag:'🇲🇽',capital:'Cidade do México',country:'México',cost:16,continent:'América do Norte',
+   facts:['A Cidade do México foi construída em cima do lago onde existia uma cidade asteca.','O México tem 35 sítios classificados como Património Mundial da UNESCO.','O chocolate e o milho foram descobertos pelos povos antigos do México.']},
+  {id:'za',flag:'🇿🇦',capital:'Pretória',country:'África do Sul',cost:19,continent:'África',
+   facts:['A África do Sul tem 11 línguas oficiais — o maior número de qualquer país do mundo!','O Deserto do Kalahari é um dos maiores do mundo e tem muita vida selvagem.','A África do Sul foi o primeiro país africano a realizar a Copa do Mundo de Futebol em 2010.']},
+  {id:'it',flag:'🇮🇹',capital:'Roma',country:'Itália',cost:12,continent:'Europa',
+   facts:['Roma tem mais de 2.700 anos e foi a capital do maior império da Antiguidade.','A Torre de Pisa está inclinada porque foi construída em solo mole há 800 anos.','A pizza e a massa (esparguete) foram inventadas em Itália e são comidas em todo o mundo.']},
+];
+
+let state = {
+  avatar: null,
+  difficulty: null,
+  money: 0,
+  questionsAnswered: 0,
+  questionsCorrect: 0,
+  visitedDestinations: [],
+  currentQuestion: null,
+  timer: null,
+  timerValue: 0,
+  timerMax: 20,
+};
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  if (id === 'map') renderMap();
+  if (id === 'math') {
+    updateMathHeader();
+    nextQuestion();
+  }
+  window.scrollTo(0,0);
+}
+
+function renderAvatars() {
+  const grid = document.getElementById('avatar-grid');
+  grid.innerHTML = AVATARS.map(a => `
+    <div class="avatar-card" onclick="selectAvatar('${a.id}')" id="avc-${a.id}">
+      <span class="avatar-emoji">${a.emoji}</span>
+      <div class="avatar-name">${a.name}</div>
+    </div>
+  `).join('');
+}
+
+function renderDifficulties() {
+  const grid = document.getElementById('diff-grid');
+  grid.innerHTML = DIFFICULTIES.map(d => `
+    <button class="diff-btn ${d.cls}" onclick="selectDifficulty('${d.id}')" id="dfb-${d.id}">
+      <div>${d.label}</div>
+      <div class="diff-stars">${d.stars}</div>
+      <div style="font-size:0.7rem;margin-top:2px;">${d.desc}</div>
+    </button>
+  `).join('');
+}
+
+function selectAvatar(id) {
+  state.avatar = AVATARS.find(a => a.id === id);
+  document.querySelectorAll('.avatar-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('avc-'+id).classList.add('selected');
+  checkReadyToStart();
+}
+
+function selectDifficulty(id) {
+  state.difficulty = DIFFICULTIES.find(d => d.id === id);
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('dfb-'+id).classList.add('selected');
+  checkReadyToStart();
+}
+
+function checkReadyToStart() {
+  const btn = document.getElementById('btn-go');
+  if (state.avatar && state.difficulty) {
+    btn.style.opacity = '1';
+    btn.style.pointerEvents = 'auto';
+  }
+}
+
+function startGame() {
+  if (!state.avatar || !state.difficulty) return;
+  state.money = 0;
+  state.questionsAnswered = 0;
+  state.questionsCorrect = 0;
+  state.visitedDestinations = [];
+  buildNumpad();
+  showScreen('math');
+}
+
+function buildNumpad() {
+  const pad = document.getElementById('numpad');
+  const isMobile = window.innerWidth < 600 || navigator.maxTouchPoints > 0;
+  if (!isMobile) { pad.style.display='none'; return; }
+  const keys = ['7','8','9','←','4','5','6','.','1','2','3','','0','','OK',''];
+  const html = [
+    ...['7','8','9'].map(n=>`<button class="numpad-btn nbtn-num" onclick="numpadKey('${n}')">${n}</button>`),
+    `<button class="numpad-btn nbtn-del" onclick="numpadKey('del')">⌫</button>`,
+    ...['4','5','6'].map(n=>`<button class="numpad-btn nbtn-num" onclick="numpadKey('${n}')">${n}</button>`),
+    `<button class="numpad-btn nbtn-dot" onclick="numpadKey('.')">.</button>`,
+    ...['1','2','3'].map(n=>`<button class="numpad-btn nbtn-num" onclick="numpadKey('${n}')">${n}</button>`),
+    `<button class="numpad-btn nbtn-num" onclick="numpadKey('0')" style="grid-column:span 2;">0</button>`,
+    `<button class="numpad-btn nbtn-del" onclick="numpadKey('neg')">-</button>`,
+    `<button class="numpad-btn nbtn-ok" onclick="submitAnswer()">OK ✓</button>`,
+  ];
+  pad.innerHTML = html.join('');
+  pad.style.display = 'grid';
+}
+
+function numpadKey(k) {
+  const inp = document.getElementById('answer-input');
+  if (k === 'del') { inp.value = inp.value.slice(0,-1); }
+  else if (k === 'neg') { inp.value = inp.value.startsWith('-') ? inp.value.slice(1) : '-'+inp.value; }
+  else { inp.value += k; }
+}
+
+function rnd(min,max) { return Math.floor(Math.random()*(max-min+1))+min; }
+
+function generateQuestion() {
+  const diff = state.difficulty;
+  const ops = diff.ops;
+  const op = ops[rnd(0,ops.length-1)];
+
+  let a, b, answer, text, typeName;
+
+  if (op === '+') {
+    typeName = 'Adição ➕';
+    if (diff.decimals && Math.random() > 0.5) {
+      a = +(Math.random()*(diff.maxNum/2)).toFixed(1);
+      b = +(Math.random()*(diff.maxNum/2)).toFixed(1);
+      answer = +((a+b).toFixed(1));
+    } else {
+      a = rnd(1, diff.maxNum); b = rnd(1, diff.maxNum);
+      answer = a+b;
+    }
+    text = `${a} + ${b} = ?`;
+  } else if (op === '-') {
+    typeName = 'Subtração ➖';
+    if (diff.decimals && Math.random() > 0.5) {
+      a = +(Math.random()*diff.maxNum).toFixed(1);
+      b = +(Math.random()*a).toFixed(1);
+      answer = +((a-b).toFixed(1));
+    } else {
+      a = rnd(1, diff.maxNum); b = rnd(1, a);
+      answer = a-b;
+    }
+    text = `${a} - ${b} = ?`;
+  } else if (op === '×') {
+    typeName = 'Multiplicação ✖️';
+    const maxF = diff.maxNum > 9 ? 12 : 9;
+    a = rnd(1, maxF); b = rnd(1, maxF);
+    if (diff.decimals && Math.random() > 0.6) {
+      a = +(Math.random()*9+1).toFixed(1);
+      answer = +((a*b).toFixed(1));
+    } else {
+      answer = a*b;
+    }
+    text = `${a} × ${b} = ?`;
+  } else {
+    typeName = 'Divisão ➗';
+    b = rnd(1, diff.maxNum > 9 ? 12 : 9);
+    answer = rnd(1, diff.maxNum > 9 ? 12 : 9);
+    a = b * answer;
+    text = `${a} ÷ ${b} = ?`;
+  }
+
+  return { text, answer, typeName, op };
+}
+
+function nextQuestion() {
+  clearInterval(state.timer);
+  const inp = document.getElementById('answer-input');
+  inp.value = '';
+  inp.style.borderColor = '#90caf9';
+
+  state.currentQuestion = generateQuestion();
+  document.getElementById('q-text').textContent = state.currentQuestion.text;
+  document.getElementById('q-type').textContent = state.currentQuestion.typeName;
+
+  state.timerMax = state.difficulty.timeLimit;
+  state.timerValue = state.timerMax;
+  updateTimerUI();
+
+  state.timer = setInterval(() => {
+    state.timerValue--;
+    updateTimerUI();
+    if (state.timerValue <= 0) {
+      clearInterval(state.timer);
+      handleAnswer(false, 'timeout');
+    }
+  }, 1000);
+
+  inp.focus();
+}
+
+function updateTimerUI() {
+  const pct = (state.timerValue / state.timerMax) * 100;
+  document.getElementById('timer-bar').style.width = pct + '%';
+  document.getElementById('timer-bar').style.background =
+    pct > 60 ? 'linear-gradient(90deg,#43a047,#66bb6a)' :
+    pct > 30 ? 'linear-gradient(90deg,#ffb300,#ff8f00)' :
+    'linear-gradient(90deg,#e53935,#ff7043)';
+  document.getElementById('timer-val').textContent = state.timerValue;
+}
+
+function submitAnswer() {
+  clearInterval(state.timer);
+  const inp = document.getElementById('answer-input');
+  const val = parseFloat(inp.value);
+  if (isNaN(val)) { inp.focus(); startTimer(); return; }
+  const correct = Math.abs(val - state.currentQuestion.answer) < 0.05;
+  handleAnswer(correct, state.timerValue);
+}
+
+function handleAnswer(correct, timeLeft) {
+  state.questionsAnswered++;
+  let earned = 0;
+  if (correct) {
+    state.questionsCorrect++;
+    const speedBonus = typeof timeLeft === 'number' ? timeLeft : 0;
+    earned = 1 + Math.floor(speedBonus / 5);
+    state.money += earned;
+    showFeedback(true, `+${earned} 🪙`);
+  } else {
+    showFeedback(false, typeof timeLeft === 'timeout' ? '⏰ Tempo!' : '✗');
+  }
+  updateMathHeader();
+  updateProgress();
+  setTimeout(() => nextQuestion(), 1200);
+}
+
+function showFeedback(correct, text) {
+  const el = document.createElement('div');
+  el.className = 'feedback-overlay ' + (correct ? 'feedback-correct' : 'feedback-wrong');
+  el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+
+function updateMathHeader() {
+  if (!state.avatar) return;
+  document.getElementById('hdr-avatar').textContent = state.avatar.emoji;
+  document.getElementById('hdr-name').textContent = state.avatar.name;
+  document.getElementById('hdr-diff').textContent = state.difficulty ? state.difficulty.label : '';
+  document.getElementById('hdr-money').textContent = state.money;
+}
+
+function updateProgress() {
+  const target = 10;
+  const pct = Math.min((state.questionsCorrect % target) / target * 100, 100);
+  document.getElementById('prog-bar').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = `${state.questionsCorrect % target || (state.questionsCorrect > 0 && pct===0 ? target : 0)} / ${target}`;
+}
+
+function renderMap() {
+  document.getElementById('map-money').textContent = state.money;
+  const grid = document.getElementById('destination-grid');
+  const affordable = DESTINATIONS.filter(d => d.cost <= state.money && !state.visitedDestinations.includes(d.id));
+  const visited = DESTINATIONS.filter(d => state.visitedDestinations.includes(d.id));
+  const locked = DESTINATIONS.filter(d => d.cost > state.money && !state.visitedDestinations.includes(d.id));
+  const sorted = [...affordable, ...locked, ...visited];
+
+  grid.innerHTML = sorted.map(d => {
+    const isVisited = state.visitedDestinations.includes(d.id);
+    const canAfford = d.cost <= state.money && !isVisited;
+    const cls = isVisited ? 'visited' : (!canAfford ? 'locked' : '');
+    return `<div class="dest-card ${cls}" onclick="${canAfford ? `travel('${d.id}')` : ''}">
+      <span class="dest-flag">${d.flag}</span>
+      <div class="dest-city">${d.capital}</div>
+      <div class="dest-country">${d.country}</div>
+      ${isVisited
+        ? `<div class="visited-badge">✓ Visitado</div>`
+        : `<div class="dest-cost">🪙 ${d.cost} moedas</div>`}
+    </div>`;
+  }).join('');
+}
+
+function travel(id) {
+  const dest = DESTINATIONS.find(d => d.id === id);
+  if (!dest || dest.cost > state.money) return;
+  state.money -= dest.cost;
+  state.visitedDestinations.push(id);
+  showFunFact(dest);
+}
+
+function showFunFact(dest) {
+  showScreen('funfact');
+  const card = document.getElementById('funfact-card');
+  const randomFacts = dest.facts.sort(()=>Math.random()-0.5).slice(0,3);
+  const factsHTML = randomFacts.map((f,i) => {
+    const icons = ['🌟','🎯','💡','🌍','🎪','🔍'];
+    return `<li class="fact-item"><span class="fact-icon">${icons[i%icons.length]}</span><span class="fact-text">${f}</span></li>`;
+  }).join('');
+
+  card.innerHTML = `
+    <span class="big-flag">${dest.flag}</span>
+    <div class="country-name">${dest.country}</div>
+    <div class="capital-name">🏛️ Capital: ${dest.capital} · ${dest.continent}</div>
+    <ul class="facts-list">${factsHTML}</ul>
+    <div style="font-size:0.85rem;color:#9e9e9e;margin-bottom:16px;">Destinos visitados: ${state.visitedDestinations.length} / ${DESTINATIONS.length}</div>
+    <button class="btn-continue" onclick="showScreen('math')">Continuar a Viajar! ✈️</button>
+    <button onclick="showScreen('map')" style="margin-top:10px;background:transparent;border:2px solid #90caf9;border-radius:50px;padding:10px 24px;font-family:'Nunito',sans-serif;font-weight:700;color:#0d47a1;cursor:pointer;font-size:0.95rem;width:100%;max-width:280px;display:block;margin-left:auto;margin-right:auto;">
+      🗺️ Ver Mapa
+    </button>
+  `;
+
+  launchStars();
+}
+
+function launchStars() {
+  const container = document.getElementById('stars-rain');
+  container.innerHTML = '';
+  const emojis = ['⭐','🌟','✨','🎉','🎊','💫','🪙'];
+  for (let i = 0; i < 20; i++) {
+    const el = document.createElement('div');
+    el.className = 'star-p';
+    el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    el.style.left = Math.random()*100+'vw';
+    el.style.animationDelay = Math.random()*1.2+'s';
+    container.appendChild(el);
+  }
+  setTimeout(() => container.innerHTML = '', 3000);
+}
+
+document.getElementById('answer-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitAnswer();
+});
+
+renderAvatars();
+renderDifficulties();
+</script>
+</body>
+</html>
